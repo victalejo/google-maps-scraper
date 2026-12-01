@@ -221,6 +221,52 @@ class JobManager extends EventEmitter {
   }
 
   /**
+   * Obtiene los jobs que terminaron con error (incluye cancelados)
+   * @returns {array} - Array de jobs fallidos
+   */
+  getErrorJobs() {
+    return this.getAllJobs({ status: 'failed' });
+  }
+
+  /**
+   * Vacía la cola: cancela todos los jobs pendientes.
+   * Los jobs que ya se están procesando NO se afectan.
+   * @returns {object} - { jobsCleared, activeJobsNotAffected, queueInfo }
+   */
+  clearQueue() {
+    const pending = this.getPendingJobs();
+    for (const job of pending) {
+      this.updateJobStatus(job.jobId, 'failed', {
+        error: 'Job eliminado de la cola (cola vaciada)',
+        progress: { ...job.progress, message: 'Eliminado de la cola' },
+      });
+      this.emit('job:cancelled', job);
+    }
+
+    return {
+      jobsCleared: pending.length,
+      activeJobsNotAffected: this.getProcessingJobs().length,
+      queueInfo: this.getQueueInfo(),
+    };
+  }
+
+  /**
+   * Información del estado actual de la cola
+   * @returns {object}
+   */
+  getQueueInfo() {
+    const activeJobs = this.getProcessingJobs().length;
+    const queuedJobs = this.getPendingJobs().length;
+    return {
+      activeJobs,
+      queuedJobs,
+      totalJobs: activeJobs + queuedJobs,
+      maxConcurrency: this.config.maxConcurrentJobs,
+      isIdle: activeJobs === 0 && queuedJobs === 0,
+    };
+  }
+
+  /**
    * Elimina un job de la memoria
    * @param {string} jobId - ID del job
    * @returns {boolean} - true si se eliminó, false si no existía
