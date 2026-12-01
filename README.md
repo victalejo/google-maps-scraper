@@ -28,6 +28,18 @@ curl -X POST http://localhost:3001/api/scrape -d '{"url":"..."}'
 - 🔧 **Sin fugas de memoria**: Navegadores se cierran correctamente
 - 🚀 **Escalable**: Procesa múltiples scraping jobs en paralelo
 
+## 📚 Documentación interactiva
+
+Con el servidor corriendo (`npm run api`), abre **http://localhost:3001/docs** para ver y probar todos los endpoints con Swagger UI. La spec OpenAPI está en `/docs.json`.
+
+Endpoints de cola y errores:
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| `GET` | `/api/queue/info` | Jobs activos, en espera y concurrencia máxima |
+| `DELETE` | `/api/queue/clear` | Cancela todos los jobs pendientes (los activos siguen) |
+| `GET` | `/api/jobs/errors` | Jobs que terminaron con error |
+
 ## 🚀 Inicio Rápido
 
 ### Opción 1: Línea de Comandos

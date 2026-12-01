@@ -1,5 +1,13 @@
 # 📋 Changelog - Google Maps Scraper
 
+## [2.1.0] - 2026-12-01
+
+### ✨ Nuevo (traído del proyecto `gmaps-scraper`, ahora archivado)
+- **Swagger UI** en `GET /docs` y spec OpenAPI en `GET /docs.json` (`src/openapi.js`).
+- `GET /api/jobs/errors`: lista los jobs que terminaron con error.
+- `GET /api/queue/info`: estado de la cola (activos, en espera, concurrencia máxima).
+- `DELETE /api/queue/clear`: vacía la cola cancelando los jobs pendientes; los que ya están en proceso siguen.
+
 ## [1.1.0] - 2025-11-19
 
 ### ✅ Correcciones Críticas

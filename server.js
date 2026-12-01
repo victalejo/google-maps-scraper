@@ -8,6 +8,8 @@
 
 const express = require('express');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
+const openapiSpec = require('./src/openapi');
 const GoogleMapsScraper = require('./src/scraper');
 const GoogleMapsParser = require('./src/parser');
 const jobManager = require('./src/jobManager');
@@ -27,6 +29,13 @@ app.use((req, res, next) => {
   console.log(`[${timestamp}] ${req.method} ${req.path}`);
   next();
 });
+
+// Documentación interactiva (Swagger UI)
+app.get('/docs.json', (req, res) => res.json(openapiSpec));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'Google Maps Scraper API',
+}));
 
 /**
  * Health check endpoint
@@ -181,6 +190,19 @@ app.post('/api/scrape/stats', async (req, res) => {
 // ========================================
 
 /**
+ * Listar jobs que terminaron con error
+ * GET /api/jobs/errors  (debe ir antes de /api/jobs/:jobId)
+ */
+app.get('/api/jobs/errors', (req, res) => {
+  const jobs = jobManager.getErrorJobs();
+  return res.json({
+    success: true,
+    count: jobs.length,
+    jobs
+  });
+});
+
+/**
  * Obtener estado de un job específico
  * GET /api/jobs/:jobId
  */
@@ -271,6 +293,34 @@ app.delete('/api/jobs', (req, res) => {
 });
 
 /**
+ * Estado de la cola
+ * GET /api/queue/info
+ */
+app.get('/api/queue/info', (req, res) => {
+  const info = jobManager.getQueueInfo();
+  return res.json({
+    success: true,
+    ...info,
+    message: info.isIdle
+      ? 'La cola está vacía'
+      : `${info.activeJobs} job(s) ejecutándose, ${info.queuedJobs} esperando`
+  });
+});
+
+/**
+ * Vaciar la cola (cancela jobs pendientes; los que están en proceso siguen)
+ * DELETE /api/queue/clear
+ */
+app.delete('/api/queue/clear', (req, res) => {
+  const result = jobManager.clearQueue();
+  return res.json({
+    success: true,
+    message: 'Cola vaciada exitosamente',
+    ...result
+  });
+});
+
+/**
  * Obtener configuración actual
  * GET /api/config
  */
@@ -336,13 +386,17 @@ app.get('/', (req, res) => {
     endpoints: {
       'GET /health': 'Health check',
       'POST /api/scrape': 'Crear job de scraping (retorna inmediatamente con jobId)',
+      'GET /api/jobs/errors': 'Listar jobs que terminaron con error',
       'GET /api/jobs/:jobId': 'Obtener estado y resultado de un job',
       'GET /api/jobs': 'Listar todos los jobs (filtrar con ?status=pending|processing|completed|failed)',
       'DELETE /api/jobs/:jobId': 'Cancelar un job específico',
       'DELETE /api/jobs': 'Limpiar jobs completados/fallidos',
+      'GET /api/queue/info': 'Estado de la cola de procesamiento',
+      'DELETE /api/queue/clear': 'Vaciar la cola (cancela jobs pendientes)',
       'GET /api/config': 'Obtener configuración actual',
       'PUT /api/config': 'Actualizar configuración (ej: maxConcurrentJobs)',
       'POST /api/scrape/stats': 'Obtener solo estadísticas (endpoint legacy - bloqueante)',
+      'GET /docs': 'Documentación interactiva (Swagger UI)',
       'GET /': 'Esta documentación'
     },
     examples: {
@@ -384,7 +438,7 @@ app.get('/', (req, res) => {
         body: { maxConcurrentJobs: 5 }
       }
     },
-    documentation: 'Ver GUIA-DE-USO.md para más información'
+    documentation: 'Swagger UI en /docs (spec en /docs.json). Ver también GUIA-DE-USO.md'
   });
 });
 
@@ -398,13 +452,17 @@ app.use((req, res) => {
     availableEndpoints: [
       'GET /health',
       'POST /api/scrape',
+      'GET /api/jobs/errors',
       'GET /api/jobs/:jobId',
       'GET /api/jobs',
       'DELETE /api/jobs/:jobId',
       'DELETE /api/jobs',
+      'GET /api/queue/info',
+      'DELETE /api/queue/clear',
       'GET /api/config',
       'PUT /api/config',
       'POST /api/scrape/stats',
+      'GET /docs',
       'GET /'
     ]
   });
@@ -503,11 +561,11 @@ const server = app.listen(PORT, () => {
   console.log('║     GOOGLE MAPS SCRAPER API - RUNNING                     ║');
   console.log('╚═══════════════════════════════════════════════════════════╝\n');
   console.log(`🚀 Servidor iniciado en http://localhost:${PORT}`);
-  console.log(`📚 Documentación: http://localhost:${PORT}/`);
+  console.log(`📚 Documentación: http://localhost:${PORT}/docs`);
   console.log(`🏥 Health check: http://localhost:${PORT}/health`);
   console.log(`📡 Endpoint principal: POST http://localhost:${PORT}/api/scrape`);
   console.log('\n💡 Ejemplo de uso:');
-  console.log('   curl -X POST http://localhost:3000/api/scrape \\');
+  console.log(`   curl -X POST http://localhost:${PORT}/api/scrape \\`);
   console.log('        -H "Content-Type: application/json" \\');
   console.log('        -d \'{"url":"https://www.google.com/maps/place/...","maxScrolls":20}\'');
   console.log('\n⌨️  Presiona Ctrl+C para detener el servidor\n');
