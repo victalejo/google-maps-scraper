@@ -444,3 +444,14 @@ Ver [API-DOCUMENTATION.md](./API-DOCUMENTATION.md) para detalles completos.
 ---
 
 **Nota**: Si las respuestas de Google Maps están en formato Protocol Buffer y no se pueden parsear automáticamente, necesitarás herramientas adicionales como `protobuf-decoder` o realizar reverse engineering manual del formato.
+
+## 🔎 Búsqueda de lugares (fichas de negocios)
+
+Además de reseñas, el scraper puede buscar negocios y extraer su ficha (nombre, categoría, dirección, teléfono, web, rating). Omite los resultados patrocinados.
+
+```bash
+# input.json: [{ "id": "900759454", "queries": ["Dentix Bogotá", "Dentix Colombia"] }]
+CHROME_PATH=/usr/bin/google-chrome node search-places.js input.json output.json
+```
+
+Es reanudable: si se corta, vuelve a ejecutarlo y salta los `id` ya guardados en `output.json`. La clase reutilizable está en `src/placeSearch.js`.
