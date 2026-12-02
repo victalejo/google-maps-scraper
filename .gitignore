@@ -36,3 +36,6 @@ temp/
 
 # Browser profiles
 .puppeteer/
+
+# Configuración local de Claude Code
+.claude/settings.local.json
