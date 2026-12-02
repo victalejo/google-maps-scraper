@@ -1042,31 +1042,6 @@ pm2 restart gmaps-scraper-api
 pm2 stop gmaps-scraper-api
 ```
 
-### Opción 2: Docker
-
-```dockerfile
-FROM node:18-alpine
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm install
-
-COPY . .
-
-EXPOSE 3000
-
-CMD ["npm", "run", "api"]
-```
-
-```bash
-# Build
-docker build -t gmaps-scraper-api .
-
-# Run
-docker run -p 3000:3000 gmaps-scraper-api
-```
-
 ---
 
 ## 📝 Notas Importantes
